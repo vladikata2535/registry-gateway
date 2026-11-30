@@ -7,3 +7,8 @@ spring:
   threads:
     virtual:
       enabled: true
+  webservices:
+    path: /ws
+    servlet:
+      init:
+        transformWsdlLocations: true
