@@ -2,6 +2,7 @@ package com.vdobrev.registrygateway.audit;
 
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
-interface AuditEntryRepository extends JpaRepository<AuditEntry, UUID> {
+interface AuditEntryRepository extends JpaRepository<AuditEntry, UUID>, JpaSpecificationExecutor<AuditEntry> {
 }

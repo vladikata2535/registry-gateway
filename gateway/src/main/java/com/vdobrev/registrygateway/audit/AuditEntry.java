@@ -59,7 +59,7 @@ public class AuditEntry implements Persistable<UUID> {
         this.createdAt = entry.checkedAt();
     }
 
-    static AuditEntry from(CheckLogEntry entry) {
+    public static AuditEntry from(CheckLogEntry entry) {
         return switch (entry.outcome()) {
             case Completed(var status, var source) -> new AuditEntry(entry, AuditStatus.from(status), null, source);
             case Failed(var errorCode) -> new AuditEntry(entry, AuditStatus.FAILED, errorCode, ResultSource.REGISTRY);

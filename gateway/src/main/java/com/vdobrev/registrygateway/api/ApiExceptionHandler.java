@@ -32,6 +32,11 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return problem(statusOf(failure), describe(failure), failure.code());
     }
 
+    @ExceptionHandler(CheckNotFoundException.class)
+    ProblemDetail handleCheckNotFound(CheckNotFoundException exception) {
+        return problem(HttpStatus.NOT_FOUND, exception.getMessage(), ErrorCode.CHECK_NOT_FOUND.name());
+    }
+
     @ExceptionHandler(Exception.class)
     ProblemDetail handleUnexpected(Exception exception) {
         log.error("Unexpected error while handling request", exception);
