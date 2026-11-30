@@ -4,6 +4,8 @@ server:
 spring:
   application:
     name: registry-gateway
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
   threads:
     virtual:
       enabled: true
@@ -21,6 +23,8 @@ logging:
     correlation: "[%X{requestId:-}] "
 
 gateway:
+  security:
+    api-keys: ${GATEWAY_API_KEYS:local-dev-key}
   hashing:
     secret: ${GATEWAY_HASH_SECRET:local-development-hash-secret}
   cache:
