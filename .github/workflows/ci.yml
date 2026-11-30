@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Build and test
+        run: mvn -B verify
+
+  compose-smoke-test:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      API: http://localhost:8080/api/v1/identity-checks
+      API_KEY: local-dev-key
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Start stack
+        run: docker compose up --build --detach --wait --wait-timeout 300
+
+      - name: Valid document returns MATCH
+        run: |
+          curl -fsS -X POST "$API" -H "X-Api-Key: $API_KEY" -H "Content-Type: application/json" \
+            -d '{"personalNumber":"8503141047","documentNumber":"645128730"}' \
+            | jq -e '.status == "MATCH" and .person.personalNumber == "******1047"'
+
+      - name: Expired document returns DOCUMENT_INVALID
+        run: |
+          curl -fsS -X POST "$API" -H "X-Api-Key: $API_KEY" -H "Content-Type: application/json" \
+            -d '{"personalNumber":"9509176335","documentNumber":"612874539"}' \
+            | jq -e '.status == "DOCUMENT_INVALID" and .document.status == "EXPIRED"'
+
+      - name: Lost document returns DOCUMENT_INVALID
+        run: |
+          curl -fsS -X POST "$API" -H "X-Api-Key: $API_KEY" -H "Content-Type: application/json" \
+            -d '{"personalNumber":"8804288516","documentNumber":"639475821"}' \
+            | jq -e '.status == "DOCUMENT_INVALID" and .document.status == "LOST"'
+
+      - name: Unknown person returns NOT_FOUND
+        run: |
+          curl -fsS -X POST "$API" -H "X-Api-Key: $API_KEY" -H "Content-Type: application/json" \
+            -d '{"personalNumber":"8208193865","documentNumber":"600000001"}' \
+            | jq -e '.status == "NOT_FOUND" and .person == null'
+
+      - name: Slow registry returns 504
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API" -H "X-Api-Key: $API_KEY" \
+            -H "Content-Type: application/json" -d '{"personalNumber":"7001011208","documentNumber":"645128730"}')
+          test "$status" = "504"
+
+      - name: Missing API key returns 401
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API" -H "Content-Type: application/json" \
+            -d '{"personalNumber":"8503141047","documentNumber":"645128730"}')
+          test "$status" = "401"
+
+      - name: Swagger UI is served
+        run: curl -fsSL -o /dev/null http://localhost:8080/swagger-ui.html
+
+      - name: Show logs
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop stack
+        if: always()
+        run: docker compose down --volumes
