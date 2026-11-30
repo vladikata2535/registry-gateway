@@ -1,0 +1,9 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: registry-gateway
+  threads:
+    virtual:
+      enabled: true
