@@ -16,6 +16,10 @@ spring:
     hibernate:
       ddl-auto: validate
 
+logging:
+  pattern:
+    correlation: "[%X{requestId:-}] "
+
 gateway:
   hashing:
     secret: ${GATEWAY_HASH_SECRET:local-development-hash-secret}

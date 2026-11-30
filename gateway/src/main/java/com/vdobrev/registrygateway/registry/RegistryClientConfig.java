@@ -7,6 +7,8 @@ import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import io.github.resilience4j.retry.RetryRegistry;
 import io.github.resilience4j.timelimiter.TimeLimiterRegistry;
 import jakarta.xml.ws.BindingProvider;
+import jakarta.xml.ws.handler.Handler;
+import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.task.AsyncTaskExecutor;
@@ -19,7 +21,9 @@ class RegistryClientConfig {
     @Bean
     PersonRegistryPort personRegistryPort(RegistryProperties properties) {
         var port = new PersonRegistryService().getPersonRegistryPortSoap11();
-        var requestContext = ((BindingProvider) port).getRequestContext();
+        var bindingProvider = (BindingProvider) port;
+        bindingProvider.getBinding().setHandlerChain(List.<Handler>of(new RequestIdPropagationHandler()));
+        var requestContext = bindingProvider.getRequestContext();
         requestContext.put(BindingProvider.ENDPOINT_ADDRESS_PROPERTY, properties.endpoint().toString());
         requestContext.put(JAXWSProperties.CONNECT_TIMEOUT, Math.toIntExact(properties.connectTimeout().toMillis()));
         requestContext.put(JAXWSProperties.REQUEST_TIMEOUT, Math.toIntExact(properties.readTimeout().toMillis()));
