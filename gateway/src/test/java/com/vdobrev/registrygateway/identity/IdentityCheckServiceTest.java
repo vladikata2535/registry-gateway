@@ -4,9 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.vdobrev.registrygateway.registry.RegistryClient;
 import com.vdobrev.registrygateway.registry.RegistryException;
 import com.vdobrev.registrygateway.registry.RegistryFailure;
@@ -31,7 +33,10 @@ class IdentityCheckServiceTest {
 
     private final RegistryClient registryClient = mock(RegistryClient.class);
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
-    private final IdentityCheckService service = new IdentityCheckService(registryClient, clock);
+    private final IdentityCache cache = new IdentityCache(
+            Caffeine.newBuilder().build(),
+            new IdentityHasher(new HashingProperties("unit-test-hash-secret")));
+    private final IdentityCheckService service = new IdentityCheckService(registryClient, cache, clock);
 
     @Test
     void returnsMatchForValidDocument() {
@@ -107,6 +112,55 @@ class IdentityCheckServiceTest {
         assertThat(query.getValue().requestId()).isEqualTo(result.checkId());
         assertThat(query.getValue().personalNumber()).isEqualTo("8503141047");
         assertThat(query.getValue().documentNumber()).isEqualTo("645128730");
+    }
+
+    @Test
+    void servesRepeatedMatchFromCacheWithoutCallingRegistry() {
+        when(registryClient.findIdentity(any()))
+                .thenReturn(Optional.of(record(DocumentStatus.VALID, LocalDate.of(2031, 3, 14))));
+        var first = service.check(QUERY);
+
+        var second = service.check(QUERY);
+
+        assertThat(first.source()).isEqualTo(ResultSource.REGISTRY);
+        assertThat(second.source()).isEqualTo(ResultSource.CACHE);
+        assertThat(second.status()).isEqualTo(CheckStatus.MATCH);
+        assertThat(second.checkId()).isNotEqualTo(first.checkId());
+        verify(registryClient, times(1)).findIdentity(any());
+    }
+
+    @Test
+    void doesNotCacheInvalidDocuments() {
+        when(registryClient.findIdentity(any()))
+                .thenReturn(Optional.of(record(DocumentStatus.LOST, LocalDate.of(2030, 4, 28))));
+        service.check(QUERY);
+
+        var second = service.check(QUERY);
+
+        assertThat(second.source()).isEqualTo(ResultSource.REGISTRY);
+        verify(registryClient, times(2)).findIdentity(any());
+    }
+
+    @Test
+    void doesNotCacheNotFoundResults() {
+        when(registryClient.findIdentity(any())).thenReturn(Optional.empty());
+        service.check(QUERY);
+
+        var second = service.check(QUERY);
+
+        assertThat(second.source()).isEqualTo(ResultSource.REGISTRY);
+        verify(registryClient, times(2)).findIdentity(any());
+    }
+
+    @Test
+    void doesNotShareCacheEntriesBetweenDifferentDocuments() {
+        when(registryClient.findIdentity(any()))
+                .thenReturn(Optional.of(record(DocumentStatus.VALID, LocalDate.of(2031, 3, 14))));
+        service.check(QUERY);
+
+        var other = service.check(new IdentityQuery(new PersonalNumber("8503141047"), "645128731"));
+
+        assertThat(other.source()).isEqualTo(ResultSource.REGISTRY);
     }
 
     @Test

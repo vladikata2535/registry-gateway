@@ -1,0 +1,20 @@
+package com.vdobrev.registrygateway.config;
+
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import com.vdobrev.registrygateway.registry.RegistryRecord;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration(proxyBeanMethods = false)
+class CacheConfig {
+
+    @Bean
+    Cache<String, RegistryRecord> identityRecordCache(CacheProperties properties) {
+        return Caffeine.newBuilder()
+                .expireAfterWrite(properties.ttl())
+                .maximumSize(properties.maxSize())
+                .recordStats()
+                .build();
+    }
+}

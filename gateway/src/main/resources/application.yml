@@ -8,6 +8,13 @@ spring:
     virtual:
       enabled: true
 
+gateway:
+  hashing:
+    secret: ${GATEWAY_HASH_SECRET:local-development-hash-secret}
+  cache:
+    ttl: ${IDENTITY_CACHE_TTL:10m}
+    max-size: ${IDENTITY_CACHE_MAX_SIZE:10000}
+
 registry:
   endpoint: ${REGISTRY_ENDPOINT:http://localhost:8081/ws}
   connect-timeout: ${REGISTRY_CONNECT_TIMEOUT:1s}

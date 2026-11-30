@@ -12,28 +12,41 @@ import org.springframework.stereotype.Service;
 public class IdentityCheckService {
 
     private final RegistryClient registryClient;
+    private final IdentityCache cache;
     private final Clock clock;
 
-    public IdentityCheckService(RegistryClient registryClient, Clock clock) {
+    IdentityCheckService(RegistryClient registryClient, IdentityCache cache, Clock clock) {
         this.registryClient = registryClient;
+        this.cache = cache;
         this.clock = clock;
     }
 
     public IdentityCheckResult check(IdentityQuery query) {
         var checkId = UUID.randomUUID();
-        var record = registryClient.findIdentity(query.toRegistryQuery(checkId));
+        var cached = cache.find(query);
+        var source = cached.isPresent() ? ResultSource.CACHE : ResultSource.REGISTRY;
+        var record = cached.isPresent() ? cached : fetchFromRegistry(checkId, query);
         return new IdentityCheckResult(
                 checkId,
                 statusOf(record),
                 query.personalNumber(),
                 record.orElse(null),
-                ResultSource.REGISTRY,
+                source,
                 clock.instant());
     }
 
+    private Optional<RegistryRecord> fetchFromRegistry(UUID checkId, IdentityQuery query) {
+        var record = registryClient.findIdentity(query.toRegistryQuery(checkId));
+        record.filter(found -> statusOf(found) == CheckStatus.MATCH)
+                .ifPresent(found -> cache.store(query, found));
+        return record;
+    }
+
     private CheckStatus statusOf(Optional<RegistryRecord> record) {
-        return record
-                .map(found -> CheckStatus.of(found, LocalDate.now(clock)))
-                .orElse(CheckStatus.NOT_FOUND);
+        return record.map(this::statusOf).orElse(CheckStatus.NOT_FOUND);
+    }
+
+    private CheckStatus statusOf(RegistryRecord record) {
+        return CheckStatus.of(record, LocalDate.now(clock));
     }
 }
