@@ -1,0 +1,23 @@
+gateway:
+  security:
+    api-keys: integration-test-key
+
+registry:
+  connect-timeout: 500ms
+  read-timeout: 3s
+
+resilience4j:
+  timelimiter:
+    instances:
+      registry:
+        timeout-duration: 500ms
+  retry:
+    instances:
+      registry:
+        wait-duration: 10ms
+  circuitbreaker:
+    instances:
+      registry:
+        sliding-window-size: 4
+        minimum-number-of-calls: 4
+        wait-duration-in-open-state: 60s
