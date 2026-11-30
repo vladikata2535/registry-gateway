@@ -3,6 +3,7 @@ package com.vdobrev.mockregistry.ws;
 import static com.vdobrev.mockregistry.ws.WebServiceConfig.GET_PERSON_IDENTITY_REQUEST;
 import static com.vdobrev.mockregistry.ws.WebServiceConfig.NAMESPACE;
 
+import com.vdobrev.mockregistry.chaos.ChaosSimulator;
 import com.vdobrev.mockregistry.contract.GetPersonIdentityRequest;
 import com.vdobrev.mockregistry.contract.GetPersonIdentityResponse;
 import com.vdobrev.mockregistry.person.PersonDirectory;
@@ -19,14 +20,17 @@ class PersonIdentityEndpoint {
     private static final Logger log = LoggerFactory.getLogger(PersonIdentityEndpoint.class);
 
     private final PersonDirectory directory;
+    private final ChaosSimulator chaos;
 
-    PersonIdentityEndpoint(PersonDirectory directory) {
+    PersonIdentityEndpoint(PersonDirectory directory, ChaosSimulator chaos) {
         this.directory = directory;
+        this.chaos = chaos;
     }
 
     @PayloadRoot(namespace = NAMESPACE, localPart = GET_PERSON_IDENTITY_REQUEST)
     @ResponsePayload
     GetPersonIdentityResponse getPersonIdentity(@RequestPayload GetPersonIdentityRequest request) {
+        chaos.disrupt(request.getPersonalNumber());
         var response = directory.find(request.getPersonalNumber(), request.getDocumentNumber())
                 .map(PersonIdentityResponses::found)
                 .orElseGet(PersonIdentityResponses::notFound);

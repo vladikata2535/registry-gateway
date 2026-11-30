@@ -15,7 +15,11 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.ws.test.server.MockWebServiceClient;
 import org.springframework.xml.transform.StringSource;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+        "registry.chaos.min-latency=0ms",
+        "registry.chaos.max-latency=0ms",
+        "registry.chaos.fault-rate=0"
+})
 class PersonIdentityEndpointTest {
 
     private static final Map<String, String> NAMESPACES = Map.of("r", WebServiceConfig.NAMESPACE);

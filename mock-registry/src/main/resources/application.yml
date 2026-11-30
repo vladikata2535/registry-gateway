@@ -12,3 +12,11 @@ spring:
     servlet:
       init:
         transformWsdlLocations: true
+
+registry:
+  chaos:
+    min-latency: ${CHAOS_MIN_LATENCY:50ms}
+    max-latency: ${CHAOS_MAX_LATENCY:800ms}
+    fault-rate: ${CHAOS_FAULT_RATE:0.1}
+    timeout-personal-number: ${CHAOS_TIMEOUT_PERSONAL_NUMBER:7001011208}
+    timeout-delay: ${CHAOS_TIMEOUT_DELAY:30s}
