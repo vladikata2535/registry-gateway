@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+                  xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+                  xmlns:tns="urn:registry:person-identity:v1"
+                  targetNamespace="urn:registry:person-identity:v1">
+    <wsdl:types>
+        <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+                   elementFormDefault="qualified"
+                   targetNamespace="urn:registry:person-identity:v1">
+
+            <xs:element name="GetPersonIdentityRequest">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element name="personalNumber" type="tns:PersonalNumber"/>
+                        <xs:element name="documentNumber" type="tns:DocumentNumber"/>
+                        <xs:element name="requestId" type="tns:RequestId"/>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+
+            <xs:element name="GetPersonIdentityResponse">
+                <xs:complexType>
+                    <xs:sequence>
+                        <xs:element minOccurs="0" name="firstName" type="tns:Name"/>
+                        <xs:element minOccurs="0" name="middleName" type="tns:Name"/>
+                        <xs:element minOccurs="0" name="lastName" type="tns:Name"/>
+                        <xs:element minOccurs="0" name="birthDate" type="xs:date"/>
+                        <xs:element minOccurs="0" name="documentType" type="tns:DocumentType"/>
+                        <xs:element minOccurs="0" name="documentValidUntil" type="xs:date"/>
+                        <xs:element name="documentStatus" type="tns:DocumentStatus"/>
+                    </xs:sequence>
+                </xs:complexType>
+            </xs:element>
+
+            <xs:simpleType name="PersonalNumber">
+                <xs:restriction base="xs:string">
+                    <xs:pattern value="[0-9]{10}"/>
+                </xs:restriction>
+            </xs:simpleType>
+
+            <xs:simpleType name="DocumentNumber">
+                <xs:restriction base="xs:string">
+                    <xs:pattern value="[A-Z0-9]{9}"/>
+                </xs:restriction>
+            </xs:simpleType>
+
+            <xs:simpleType name="RequestId">
+                <xs:restriction base="xs:string">
+                    <xs:pattern value="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"/>
+                </xs:restriction>
+            </xs:simpleType>
+
+            <xs:simpleType name="Name">
+                <xs:restriction base="xs:string">
+                    <xs:minLength value="1"/>
+                    <xs:maxLength value="100"/>
+                </xs:restriction>
+            </xs:simpleType>
+
+            <xs:simpleType name="DocumentType">
+                <xs:restriction base="xs:string">
+                    <xs:enumeration value="ID_CARD"/>
+                    <xs:enumeration value="PASSPORT"/>
+                </xs:restriction>
+            </xs:simpleType>
+
+            <xs:simpleType name="DocumentStatus">
+                <xs:restriction base="xs:string">
+                    <xs:enumeration value="VALID"/>
+                    <xs:enumeration value="EXPIRED"/>
+                    <xs:enumeration value="LOST"/>
+                    <xs:enumeration value="NOT_FOUND"/>
+                </xs:restriction>
+            </xs:simpleType>
+        </xs:schema>
+    </wsdl:types>
+
+    <wsdl:message name="GetPersonIdentityRequest">
+        <wsdl:part element="tns:GetPersonIdentityRequest" name="GetPersonIdentityRequest"/>
+    </wsdl:message>
+    <wsdl:message name="GetPersonIdentityResponse">
+        <wsdl:part element="tns:GetPersonIdentityResponse" name="GetPersonIdentityResponse"/>
+    </wsdl:message>
+
+    <wsdl:portType name="PersonRegistryPort">
+        <wsdl:operation name="GetPersonIdentity">
+            <wsdl:input message="tns:GetPersonIdentityRequest" name="GetPersonIdentityRequest"/>
+            <wsdl:output message="tns:GetPersonIdentityResponse" name="GetPersonIdentityResponse"/>
+        </wsdl:operation>
+    </wsdl:portType>
+
+    <wsdl:binding name="PersonRegistryPortSoap11" type="tns:PersonRegistryPort">
+        <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+        <wsdl:operation name="GetPersonIdentity">
+            <soap:operation soapAction=""/>
+            <wsdl:input name="GetPersonIdentityRequest">
+                <soap:body use="literal"/>
+            </wsdl:input>
+            <wsdl:output name="GetPersonIdentityResponse">
+                <soap:body use="literal"/>
+            </wsdl:output>
+        </wsdl:operation>
+    </wsdl:binding>
+
+    <wsdl:service name="PersonRegistryService">
+        <wsdl:port binding="tns:PersonRegistryPortSoap11" name="PersonRegistryPortSoap11">
+            <soap:address location="http://localhost:8081/ws"/>
+        </wsdl:port>
+    </wsdl:service>
+</wsdl:definitions>
