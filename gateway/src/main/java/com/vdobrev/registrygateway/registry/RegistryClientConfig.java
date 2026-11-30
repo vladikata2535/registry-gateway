@@ -6,6 +6,7 @@ import com.vdobrev.registrygateway.registry.soap.PersonRegistryService;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import io.github.resilience4j.retry.RetryRegistry;
 import io.github.resilience4j.timelimiter.TimeLimiterRegistry;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.xml.ws.BindingProvider;
 import jakarta.xml.ws.handler.Handler;
 import java.util.List;
@@ -36,9 +37,10 @@ class RegistryClientConfig {
             TimeLimiterRegistry timeLimiterRegistry,
             CircuitBreakerRegistry circuitBreakerRegistry,
             RetryRegistry retryRegistry,
-            AsyncTaskExecutor registryCallExecutor) {
+            AsyncTaskExecutor registryCallExecutor,
+            MeterRegistry meterRegistry) {
         return new ResilientRegistryClient(
-                new SoapRegistryClient(personRegistryPort),
+                new SoapRegistryClient(personRegistryPort, meterRegistry),
                 timeLimiterRegistry.timeLimiter(RESILIENCE_INSTANCE),
                 circuitBreakerRegistry.circuitBreaker(RESILIENCE_INSTANCE),
                 retryRegistry.retry(RESILIENCE_INSTANCE),

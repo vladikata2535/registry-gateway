@@ -20,6 +20,7 @@ public class IdentityCheckService {
     private final IdentityCache cache;
     private final IdentityHasher hasher;
     private final IdentityCheckLog checkLog;
+    private final IdentityCheckMetrics metrics;
     private final Clock clock;
 
     IdentityCheckService(
@@ -27,11 +28,13 @@ public class IdentityCheckService {
             IdentityCache cache,
             IdentityHasher hasher,
             IdentityCheckLog checkLog,
+            IdentityCheckMetrics metrics,
             Clock clock) {
         this.registryClient = registryClient;
         this.cache = cache;
         this.hasher = hasher;
         this.checkLog = checkLog;
+        this.metrics = metrics;
         this.clock = clock;
     }
 
@@ -40,12 +43,18 @@ public class IdentityCheckService {
         var startedAt = System.nanoTime();
         try {
             var result = perform(checkId, query);
-            log(checkId, query, new Completed(result.status(), result.source()), startedAt, clientIp);
+            complete(checkId, query, new Completed(result.status(), result.source()), startedAt, clientIp);
             return result;
         } catch (RegistryException e) {
-            log(checkId, query, new Failed(e.failure().code()), startedAt, clientIp);
+            complete(checkId, query, new Failed(e.failure().code()), startedAt, clientIp);
             throw e;
         }
+    }
+
+    private void complete(UUID checkId, IdentityQuery query, CheckOutcome outcome, long startedAt,
+            String clientIp) {
+        metrics.record(outcome);
+        log(checkId, query, outcome, startedAt, clientIp);
     }
 
     private IdentityCheckResult perform(UUID checkId, IdentityQuery query) {

@@ -13,6 +13,7 @@ import com.vdobrev.registrygateway.identity.CheckOutcome.Completed;
 import com.vdobrev.registrygateway.identity.CheckOutcome.Failed;
 import com.vdobrev.registrygateway.identity.CheckStatus;
 import com.vdobrev.registrygateway.identity.ResultSource;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
@@ -23,7 +24,8 @@ import org.springframework.dao.DataAccessResourceFailureException;
 class AuditServiceTest {
 
     private final AuditEntryRepository repository = mock(AuditEntryRepository.class);
-    private final AuditService auditService = new AuditService(repository);
+    private final SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
+    private final AuditService auditService = new AuditService(repository, meterRegistry);
 
     @Test
     void storesCompletedCheck() {
@@ -59,6 +61,7 @@ class AuditServiceTest {
 
         assertThatNoException().isThrownBy(() ->
                 auditService.record(entry(new Completed(CheckStatus.NOT_FOUND, ResultSource.REGISTRY))));
+        assertThat(meterRegistry.counter(AuditService.WRITE_FAILURES).count()).isEqualTo(1);
     }
 
     private AuditEntry savedEntry() {

@@ -20,6 +20,7 @@ import com.vdobrev.registrygateway.registry.RegistryRecord.Document;
 import com.vdobrev.registrygateway.registry.RegistryRecord.DocumentStatus;
 import com.vdobrev.registrygateway.registry.RegistryRecord.DocumentType;
 import com.vdobrev.registrygateway.registry.RegistryRecord.Person;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -37,12 +38,14 @@ class IdentityCheckServiceTest {
 
     private final RegistryClient registryClient = mock(RegistryClient.class);
     private final IdentityCheckLog checkLog = mock(IdentityCheckLog.class);
+    private final SimpleMeterRegistry meterRegistry = new SimpleMeterRegistry();
     private final IdentityHasher hasher = new IdentityHasher(new HashingProperties("unit-test-hash-secret"));
     private final IdentityCheckService service = new IdentityCheckService(
             registryClient,
             new IdentityCache(Caffeine.newBuilder().build(), hasher),
             hasher,
             checkLog,
+            new IdentityCheckMetrics(meterRegistry),
             Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
@@ -194,6 +197,27 @@ class IdentityCheckServiceTest {
                 .isInstanceOfSatisfying(RegistryException.class,
                         e -> assertThat(e.failure()).isEqualTo(RegistryFailure.TIMEOUT));
         assertThat(loggedEntry().outcome()).isEqualTo(new Failed("REGISTRY_TIMEOUT"));
+    }
+
+    @Test
+    void countsChecksByStatusSourceAndError() {
+        when(registryClient.findIdentity(any()))
+                .thenReturn(Optional.of(record(DocumentStatus.VALID, LocalDate.of(2031, 3, 14))))
+                .thenThrow(new RegistryException(RegistryFailure.UNAVAILABLE));
+        service.check(QUERY, CLIENT_IP);
+        service.check(QUERY, CLIENT_IP);
+
+        assertThatThrownBy(() -> service.check(new IdentityQuery(new PersonalNumber("8503141047"), "645128731"),
+                CLIENT_IP)).isInstanceOf(RegistryException.class);
+
+        assertThat(checkCount("MATCH", "REGISTRY", "none")).isEqualTo(1);
+        assertThat(checkCount("MATCH", "CACHE", "none")).isEqualTo(1);
+        assertThat(checkCount("FAILED", "REGISTRY", "REGISTRY_UNAVAILABLE")).isEqualTo(1);
+    }
+
+    private double checkCount(String status, String source, String error) {
+        return meterRegistry.counter(IdentityCheckMetrics.CHECKS, "status", status, "source", source, "error", error)
+                .count();
     }
 
     private CheckLogEntry loggedEntry() {
