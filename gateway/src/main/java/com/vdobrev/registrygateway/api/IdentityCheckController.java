@@ -4,6 +4,8 @@ import com.vdobrev.registrygateway.audit.AuditSearch;
 import com.vdobrev.registrygateway.audit.AuditService;
 import com.vdobrev.registrygateway.audit.AuditStatus;
 import com.vdobrev.registrygateway.identity.IdentityCheckService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/identity-checks")
+@Tag(name = "Identity checks")
 class IdentityCheckController {
 
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "createdAt");
@@ -36,12 +39,14 @@ class IdentityCheckController {
     }
 
     @PostMapping
+    @Operation(summary = "Verify a person by personal number and identity document number")
     IdentityCheckResponse check(@Valid @RequestBody IdentityCheckRequest request, HttpServletRequest httpRequest) {
         var result = identityCheckService.check(request.toQuery(), httpRequest.getRemoteAddr());
         return IdentityCheckResponse.from(result);
     }
 
     @GetMapping("/{checkId}")
+    @Operation(summary = "Read a stored check from the audit log")
     StoredCheckResponse find(@PathVariable UUID checkId) {
         return auditService.find(checkId)
                 .map(StoredCheckResponse::from)
@@ -49,6 +54,7 @@ class IdentityCheckController {
     }
 
     @GetMapping
+    @Operation(summary = "Browse past checks, newest first")
     PageResponse<StoredCheckResponse> history(
             @RequestParam(required = false) @Nullable Instant from,
             @RequestParam(required = false) @Nullable Instant to,
