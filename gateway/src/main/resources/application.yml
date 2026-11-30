@@ -12,3 +12,29 @@ registry:
   endpoint: ${REGISTRY_ENDPOINT:http://localhost:8081/ws}
   connect-timeout: ${REGISTRY_CONNECT_TIMEOUT:1s}
   read-timeout: ${REGISTRY_READ_TIMEOUT:5s}
+
+resilience4j:
+  timelimiter:
+    instances:
+      registry:
+        timeout-duration: ${REGISTRY_TIMEOUT:2s}
+        cancel-running-future: true
+  retry:
+    instances:
+      registry:
+        max-attempts: ${REGISTRY_RETRY_MAX_ATTEMPTS:3}
+        wait-duration: ${REGISTRY_RETRY_WAIT:200ms}
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        retry-exception-predicate: com.vdobrev.registrygateway.registry.TransientRegistryFailure
+  circuitbreaker:
+    instances:
+      registry:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: ${REGISTRY_CIRCUIT_WINDOW_SIZE:20}
+        minimum-number-of-calls: ${REGISTRY_CIRCUIT_MINIMUM_CALLS:10}
+        failure-rate-threshold: ${REGISTRY_CIRCUIT_FAILURE_RATE:50}
+        wait-duration-in-open-state: ${REGISTRY_CIRCUIT_OPEN_DURATION:30s}
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+        record-failure-predicate: com.vdobrev.registrygateway.registry.TransientRegistryFailure

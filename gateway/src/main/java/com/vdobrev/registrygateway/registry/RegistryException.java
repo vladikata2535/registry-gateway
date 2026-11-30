@@ -17,8 +17,4 @@ public class RegistryException extends RuntimeException {
     public RegistryFailure failure() {
         return failure;
     }
-
-    public static boolean isTransient(Throwable throwable) {
-        return throwable instanceof RegistryException exception && exception.failure.isTransient();
-    }
 }

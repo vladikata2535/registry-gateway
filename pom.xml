@@ -27,10 +27,16 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <jaxb2-maven-plugin.version>3.3.0</jaxb2-maven-plugin.version>
         <jaxws.version>4.0.5</jaxws.version>
+        <resilience4j.version>2.4.0</resilience4j.version>
     </properties>
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>io.github.resilience4j</groupId>
+                <artifactId>resilience4j-spring-boot3</artifactId>
+                <version>${resilience4j.version}</version>
+            </dependency>
             <dependency>
                 <groupId>com.sun.xml.ws</groupId>
                 <artifactId>jaxws-rt</artifactId>
