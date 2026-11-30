@@ -7,6 +7,14 @@ spring:
   threads:
     virtual:
       enabled: true
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/registry_gateway}
+    username: ${DB_USERNAME:gateway}
+    password: ${DB_PASSWORD:gateway}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
 
 gateway:
   hashing:

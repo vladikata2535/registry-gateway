@@ -65,7 +65,7 @@ class IdentityCheckControllerTest {
 
     @Test
     void returnsGatewayTimeoutWhenRegistryTimesOut() throws Exception {
-        when(identityCheckService.check(any())).thenThrow(new RegistryException(RegistryFailure.TIMEOUT));
+        when(identityCheckService.check(any(), any())).thenThrow(new RegistryException(RegistryFailure.TIMEOUT));
 
         postCheck(VALID_BODY)
                 .andExpect(status().isGatewayTimeout())
@@ -74,7 +74,7 @@ class IdentityCheckControllerTest {
 
     @Test
     void returnsServiceUnavailableWhenRegistryIsUnavailable() throws Exception {
-        when(identityCheckService.check(any())).thenThrow(new RegistryException(RegistryFailure.UNAVAILABLE));
+        when(identityCheckService.check(any(), any())).thenThrow(new RegistryException(RegistryFailure.UNAVAILABLE));
 
         postCheck(VALID_BODY)
                 .andExpect(status().isServiceUnavailable())
@@ -83,7 +83,7 @@ class IdentityCheckControllerTest {
 
     @Test
     void returnsServiceUnavailableWhenCircuitIsOpen() throws Exception {
-        when(identityCheckService.check(any())).thenThrow(new RegistryException(RegistryFailure.CIRCUIT_OPEN));
+        when(identityCheckService.check(any(), any())).thenThrow(new RegistryException(RegistryFailure.CIRCUIT_OPEN));
 
         postCheck(VALID_BODY)
                 .andExpect(status().isServiceUnavailable())
@@ -92,7 +92,7 @@ class IdentityCheckControllerTest {
 
     @Test
     void returnsBadGatewayWhenRegistryRejectsRequest() throws Exception {
-        when(identityCheckService.check(any()))
+        when(identityCheckService.check(any(), any()))
                 .thenThrow(new RegistryException(RegistryFailure.REQUEST_REJECTED));
 
         postCheck(VALID_BODY)

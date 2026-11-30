@@ -23,6 +23,10 @@ public class IdentityHasher {
         return hmac("identity:" + query.personalNumber().value() + ":" + query.documentNumber());
     }
 
+    String documentKey(String documentNumber) {
+        return hmac("document:" + documentNumber);
+    }
+
     private String hmac(String value) {
         try {
             var mac = Mac.getInstance(ALGORITHM);

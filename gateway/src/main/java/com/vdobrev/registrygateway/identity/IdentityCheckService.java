@@ -1,11 +1,16 @@
 package com.vdobrev.registrygateway.identity;
 
+import com.vdobrev.registrygateway.identity.CheckOutcome.Completed;
+import com.vdobrev.registrygateway.identity.CheckOutcome.Failed;
 import com.vdobrev.registrygateway.registry.RegistryClient;
+import com.vdobrev.registrygateway.registry.RegistryException;
 import com.vdobrev.registrygateway.registry.RegistryRecord;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -13,16 +18,37 @@ public class IdentityCheckService {
 
     private final RegistryClient registryClient;
     private final IdentityCache cache;
+    private final IdentityHasher hasher;
+    private final IdentityCheckLog checkLog;
     private final Clock clock;
 
-    IdentityCheckService(RegistryClient registryClient, IdentityCache cache, Clock clock) {
+    IdentityCheckService(
+            RegistryClient registryClient,
+            IdentityCache cache,
+            IdentityHasher hasher,
+            IdentityCheckLog checkLog,
+            Clock clock) {
         this.registryClient = registryClient;
         this.cache = cache;
+        this.hasher = hasher;
+        this.checkLog = checkLog;
         this.clock = clock;
     }
 
-    public IdentityCheckResult check(IdentityQuery query) {
+    public IdentityCheckResult check(IdentityQuery query, @Nullable String clientIp) {
         var checkId = UUID.randomUUID();
+        var startedAt = System.nanoTime();
+        try {
+            var result = perform(checkId, query);
+            log(checkId, query, new Completed(result.status(), result.source()), startedAt, clientIp);
+            return result;
+        } catch (RegistryException e) {
+            log(checkId, query, new Failed(e.failure().code()), startedAt, clientIp);
+            throw e;
+        }
+    }
+
+    private IdentityCheckResult perform(UUID checkId, IdentityQuery query) {
         var cached = cache.find(query);
         var source = cached.isPresent() ? ResultSource.CACHE : ResultSource.REGISTRY;
         var record = cached.isPresent() ? cached : fetchFromRegistry(checkId, query);
@@ -40,6 +66,17 @@ public class IdentityCheckService {
         record.filter(found -> statusOf(found) == CheckStatus.MATCH)
                 .ifPresent(found -> cache.store(query, found));
         return record;
+    }
+
+    private void log(UUID checkId, IdentityQuery query, CheckOutcome outcome, long startedAt, String clientIp) {
+        checkLog.record(new CheckLogEntry(
+                checkId,
+                query.personalNumber().masked(),
+                hasher.documentKey(query.documentNumber()),
+                outcome,
+                Duration.ofNanos(System.nanoTime() - startedAt),
+                clientIp,
+                clock.instant()));
     }
 
     private CheckStatus statusOf(Optional<RegistryRecord> record) {

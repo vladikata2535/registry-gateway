@@ -1,6 +1,7 @@
 package com.vdobrev.registrygateway.api;
 
 import com.vdobrev.registrygateway.identity.IdentityCheckService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -18,7 +19,8 @@ class IdentityCheckController {
     }
 
     @PostMapping
-    IdentityCheckResponse check(@Valid @RequestBody IdentityCheckRequest request) {
-        return IdentityCheckResponse.from(identityCheckService.check(request.toQuery()));
+    IdentityCheckResponse check(@Valid @RequestBody IdentityCheckRequest request, HttpServletRequest httpRequest) {
+        var result = identityCheckService.check(request.toQuery(), httpRequest.getRemoteAddr());
+        return IdentityCheckResponse.from(result);
     }
 }
